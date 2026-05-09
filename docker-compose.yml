@@ -1,0 +1,47 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: short
+      POSTGRES_PASSWORD: short
+      POSTGRES_DB: short
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U short"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  app:
+    build: .
+    ports:
+      - "8080:8080"
+    environment:
+      HTTP_PORT: "8080"
+      PG_DSN: "postgres://short:short@postgres:5432/short?sslmode=disable"
+      REDIS_ADDR: "redis:6379"
+      GENERATOR_TYPE: "base62"
+      BASE62_CODE_LEN: "6"
+      FLUSH_INTERVAL_SEC: "10"
+      API_KEY_DEFAULT: "sk-default-key"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+volumes:
+  pgdata:
